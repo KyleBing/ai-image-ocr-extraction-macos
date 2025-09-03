@@ -1,0 +1,7 @@
+pytesseract
+Pillow
+opencv-python
+numpy
+tqdm
+easyocr
+scikit-image
