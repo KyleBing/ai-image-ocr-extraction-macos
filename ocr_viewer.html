@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR Results Viewer</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+        
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .control-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .file-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .file-input input[type="file"] {
+            padding: 8px;
+            border: 2px dashed #007bff;
+            border-radius: 5px;
+            background: white;
+        }
+        
+        .search-container {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+            transform: translateY(-1px);
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-1px);
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+            min-width: 120px;
+        }
+        
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        
+        .results {
+            padding: 20px;
+        }
+        
+        .result-item {
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .result-item:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        
+        .result-item.selected {
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+        
+        .result-header {
+            background: #f8f9fa;
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .result-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .filename {
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .confidence {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .confidence.high { background: #e8f5e8; color: #2e7d32; }
+        .confidence.medium { background: #fff3e0; color: #f57c00; }
+        .confidence.low { background: #ffebee; color: #d32f2f; }
+        
+        .text-length {
+            background: #f3e5f5;
+            color: #7b1fa2;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        
+        .result-text {
+            padding: 20px;
+            background: white;
+        }
+        
+        .text-content {
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .text-content.highlighted {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .no-results i {
+            font-size: 48px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+        
+        .highlight {
+            background-color: #ffeb3b;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .checkbox-container input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .batch-actions {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .batch-actions.show {
+            display: block;
+        }
+        
+        @media (max-width: 768px) {
+            .control-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-container {
+                min-width: auto;
+            }
+            
+            .stats {
+                justify-content: center;
+            }
+            
+            .result-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 OCR Results Viewer</h1>
+            <p>中文OCR结果查看器 - 支持搜索和批量操作</p>
+        </div>
+        
+        <div class="controls">
+            <div class="control-row">
+                <div class="file-input">
+                    <label for="jsonFile"><strong>选择JSON文件:</strong></label>
+                    <input type="file" id="jsonFile" accept=".json" />
+                </div>
+                
+                <div class="search-container">
+                    <input type="text" id="searchInput" class="search-input" placeholder="输入搜索词或正则表达式 (例如: 女.*未婚)" />
+                    <button class="btn btn-primary" onclick="searchResults()">🔍 搜索</button>
+                    <button class="btn btn-success" onclick="clearSearch()">清除</button>
+                </div>
+            </div>
+            
+            <div class="control-row">
+                <label>
+                    <input type="checkbox" id="regexMode" /> 正则表达式模式
+                </label>
+                <label>
+                    <input type="checkbox" id="caseSensitive" /> 区分大小写
+                </label>
+                <label>
+                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" /> 全选
+                </label>
+                <button class="btn btn-danger" onclick="batchDelete()" id="batchDeleteBtn" disabled>🗑️ 批量删除选中项</button>
+            </div>
+            
+            <div class="batch-actions" id="batchActions">
+                <strong>批量操作:</strong> 已选择 <span id="selectedCount">0</span> 项
+                <button class="btn btn-danger" onclick="confirmBatchDelete()">确认删除</button>
+                <button class="btn btn-success" onclick="cancelBatchDelete()">取消</button>
+            </div>
+            
+            <div class="stats" id="stats">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalCount">0</div>
+                    <div class="stat-label">总数量</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="successCount">0</div>
+                    <div class="stat-label">成功识别</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="avgConfidence">0%</div>
+                    <div class="stat-label">平均置信度</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="filteredCount">0</div>
+                    <div class="stat-label">当前显示</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="results" id="results">
+            <div class="loading">
+                <p>请选择一个JSON文件开始查看OCR结果</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ocrData = [];
+        let filteredData = [];
+        let selectedItems = new Set();
+        
+        // File upload handler
+        document.getElementById('jsonFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file && file.type === 'application/json') {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        ocrData = JSON.parse(e.target.result);
+                        filteredData = [...ocrData];
+                        updateStats();
+                        displayResults();
+                        console.log('Loaded', ocrData.length, 'OCR results');
+                    } catch (error) {
+                        alert('JSON文件格式错误: ' + error.message);
+                    }
+                };
+                reader.readAsText(file);
+            } else {
+                alert('请选择有效的JSON文件');
+            }
+        });
+        
+        // Search functionality
+        function searchResults() {
+            const query = document.getElementById('searchInput').value.trim();
+            const isRegex = document.getElementById('regexMode').checked;
+            const caseSensitive = document.getElementById('caseSensitive').checked;
+            
+            if (!query) {
+                filteredData = [...ocrData];
+                displayResults();
+                return;
+            }
+            
+            try {
+                filteredData = ocrData.filter(item => {
+                    if (!item.success || !item.text) return false;
+                    
+                    if (isRegex) {
+                        const flags = caseSensitive ? 'g' : 'gi';
+                        const regex = new RegExp(query, flags);
+                        return regex.test(item.text) || regex.test(item.filename);
+                    } else {
+                        const searchText = caseSensitive ? item.text : item.text.toLowerCase();
+                        const searchFilename = caseSensitive ? item.filename : item.filename.toLowerCase();
+                        const searchQuery = caseSensitive ? query : query.toLowerCase();
+                        return searchText.includes(searchQuery) || searchFilename.includes(searchQuery);
+                    }
+                });
+                
+                displayResults();
+                updateStats();
+            } catch (error) {
+                alert('正则表达式错误: ' + error.message);
+            }
+        }
+        
+        // Clear search
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('regexMode').checked = false;
+            document.getElementById('caseSensitive').checked = false;
+            filteredData = [...ocrData];
+            displayResults();
+            updateStats();
+        }
+        
+        // Display results
+        function displayResults() {
+            const resultsDiv = document.getElementById('results');
+            
+            if (filteredData.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="no-results">
+                        <div style="font-size: 48px; margin-bottom: 20px;">📄</div>
+                        <h3>没有找到结果</h3>
+                        <p>尝试调整搜索条件或加载不同的JSON文件</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const query = document.getElementById('searchInput').value.trim();
+            const isRegex = document.getElementById('regexMode').checked;
+            const caseSensitive = document.getElementById('caseSensitive').checked;
+            
+            let html = '';
+            filteredData.forEach((item, index) => {
+                const confidence = item.confidence || 0;
+                const confidenceClass = confidence >= 70 ? 'high' : confidence >= 40 ? 'medium' : 'low';
+                const textLength = item.text ? item.text.length : 0;
+                
+                let displayText = item.text || '无文本内容';
+                let isHighlighted = false;
+                
+                // Highlight search terms
+                if (query && item.text) {
+                    try {
+                        if (isRegex) {
+                            const flags = caseSensitive ? 'g' : 'gi';
+                            const regex = new RegExp(`(${query})`, flags);
+                            if (regex.test(displayText)) {
+                                displayText = displayText.replace(regex, '<span class="highlight">$1</span>');
+                                isHighlighted = true;
+                            }
+                        } else {
+                            const searchQuery = caseSensitive ? query : query.toLowerCase();
+                            const searchText = caseSensitive ? displayText : displayText.toLowerCase();
+                            if (searchText.includes(searchQuery)) {
+                                const regex = new RegExp(`(${escapeRegex(query)})`, caseSensitive ? 'g' : 'gi');
+                                displayText = displayText.replace(regex, '<span class="highlight">$1</span>');
+                                isHighlighted = true;
+                            }
+                        }
+                    } catch (e) {
+                        // If regex fails, fall back to plain text
+                    }
+                }
+                
+                const isSelected = selectedItems.has(item.filename);
+                
+                html += `
+                    <div class="result-item ${isSelected ? 'selected' : ''}" data-filename="${item.filename}">
+                        <div class="result-header">
+                            <div class="result-info">
+                                <div class="checkbox-container">
+                                    <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleSelection('${item.filename}')" />
+                                </div>
+                                <span class="filename">${item.filename}</span>
+                                <span class="confidence ${confidenceClass}">${confidence.toFixed(1)}%</span>
+                                <span class="text-length">${textLength} 字符</span>
+                            </div>
+                            <div>
+                                ${item.success ? '✅ 成功' : '❌ 失败'}
+                            </div>
+                        </div>
+                        <div class="result-text">
+                            <div class="text-content ${isHighlighted ? 'highlighted' : ''}">${displayText}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            resultsDiv.innerHTML = html;
+            updateBatchActions();
+        }
+        
+        // Escape regex special characters
+        function escapeRegex(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+        
+        // Update statistics
+        function updateStats() {
+            const total = ocrData.length;
+            const successful = ocrData.filter(item => item.success).length;
+            const avgConf = successful > 0 ? 
+                ocrData.filter(item => item.success).reduce((sum, item) => sum + (item.confidence || 0), 0) / successful : 0;
+            
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('successCount').textContent = successful;
+            document.getElementById('avgConfidence').textContent = avgConf.toFixed(1) + '%';
+            document.getElementById('filteredCount').textContent = filteredData.length;
+        }
+        
+        // Selection management
+        function toggleSelection(filename) {
+            if (selectedItems.has(filename)) {
+                selectedItems.delete(filename);
+            } else {
+                selectedItems.add(filename);
+            }
+            updateBatchActions();
+            updateSelectAllCheckbox();
+        }
+        
+        function toggleSelectAll() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            if (selectAllCheckbox.checked) {
+                filteredData.forEach(item => selectedItems.add(item.filename));
+            } else {
+                selectedItems.clear();
+            }
+            displayResults();
+            updateBatchActions();
+        }
+        
+        function updateSelectAllCheckbox() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            const visibleFilenames = new Set(filteredData.map(item => item.filename));
+            const selectedVisibleCount = Array.from(selectedItems).filter(filename => visibleFilenames.has(filename)).length;
+            
+            selectAllCheckbox.checked = selectedVisibleCount === filteredData.length && filteredData.length > 0;
+            selectAllCheckbox.indeterminate = selectedVisibleCount > 0 && selectedVisibleCount < filteredData.length;
+        }
+        
+        function updateBatchActions() {
+            const count = selectedItems.size;
+            const batchActions = document.getElementById('batchActions');
+            const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+            const selectedCountSpan = document.getElementById('selectedCount');
+            
+            selectedCountSpan.textContent = count;
+            batchDeleteBtn.disabled = count === 0;
+            
+            if (count > 0) {
+                batchActions.classList.add('show');
+            } else {
+                batchActions.classList.remove('show');
+            }
+            
+            updateSelectAllCheckbox();
+        }
+        
+        // Batch delete functionality
+        function batchDelete() {
+            if (selectedItems.size === 0) {
+                alert('请先选择要删除的项目');
+                return;
+            }
+            
+            const count = selectedItems.size;
+            if (confirm(`确定要删除选中的 ${count} 个项目吗？此操作不可撤销。`)) {
+                confirmBatchDelete();
+            }
+        }
+        
+        function confirmBatchDelete() {
+            // Remove selected items from data
+            ocrData = ocrData.filter(item => !selectedItems.has(item.filename));
+            filteredData = filteredData.filter(item => !selectedItems.has(item.filename));
+            selectedItems.clear();
+            
+            // Update display
+            displayResults();
+            updateStats();
+            updateBatchActions();
+            
+            // Generate new JSON
+            downloadUpdatedJSON();
+        }
+        
+        function cancelBatchDelete() {
+            selectedItems.clear();
+            displayResults();
+            updateBatchActions();
+        }
+        
+        // Download updated JSON
+        function downloadUpdatedJSON() {
+            const updatedData = JSON.stringify(ocrData, null, 2);
+            const blob = new Blob([updatedData], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `updated_ocr_results_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('已删除选中项目，更新后的JSON文件已自动下载');
+        }
+        
+        // Enter key search
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchResults();
+            }
+        });
+        
+        // Real-time search (optional)
+        document.getElementById('searchInput').addEventListener('input', function() {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = setTimeout(() => {
+                if (this.value.length === 0) {
+                    clearSearch();
+                }
+            }, 500);
+        });
+    </script>
+</body>
+</html>
